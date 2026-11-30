@@ -14,6 +14,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<IPortfolioService, PortfolioService>();
 builder.Services.AddScoped<IInvestmentDataService, InvestmentDataService>();
 builder.Services.AddScoped<ITradingService, TradingService>();
+builder.Services.AddScoped<IInvestmentAnalysisEngine, InvestmentAnalysisEngine>();
 
 // Ollama AI
 builder.Services.AddHttpClient<IOllamaService, OllamaService>(client =>

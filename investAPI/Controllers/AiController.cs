@@ -1,6 +1,7 @@
 using investAPI.Dtos;
 using investAPI.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.Text.Json;
 
 namespace investAPI.Controllers;
 
@@ -9,8 +10,33 @@ namespace investAPI.Controllers;
 public class AiController(
     IOllamaService ollamaService,
     IInvestmentDataService investmentDataService,
+    IInvestmentAnalysisEngine investmentAnalysisEngine,
     ITradingService tradingService) : ControllerBase
 {
+    // GET: api/ai/analysis
+    [HttpGet("analysis")]
+    public async Task<IActionResult> GetInvestmentAnalysis(
+    CancellationToken cancellationToken)
+    {
+        try
+        {
+            var analysis = await investmentAnalysisEngine.AnalyzeAsync(
+            cancellationToken);
+
+            return Ok(analysis);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Investment Analysis Error: {ex}");
+
+            return StatusCode(500, new
+            {
+                error = "Unable to perform investment analysis."
+            });
+        }
+    }
+
+    // POST: api/ai/chat
     [HttpPost("chat")]
     public async Task<IActionResult> Chat(
         [FromBody] ChatRequest request,
@@ -25,6 +51,27 @@ public class AiController(
 
             var marketData = await investmentDataService
                 .GetMarketOverviewAsync(cancellationToken);
+
+            // Run investment analysis.
+            var analysis = await investmentAnalysisEngine
+                .AnalyzeAsync(cancellationToken);
+
+            // Serialize analysis results for Ollama.
+            var analysisData = JsonSerializer.Serialize(
+                analysis,
+                new JsonSerializerOptions
+                {
+                    WriteIndented = true
+                });
+
+            // Combine market data and analysis.
+            var aiContext = $"""
+                {marketData}
+
+                INVESTMENT ANALYSIS RESULTS:
+
+                {analysisData}
+                """;
 
             var aiResponse = await ollamaService.InterpretMessageAsync(
                 request.Message,
@@ -77,12 +124,14 @@ public class AiController(
         catch (Exception ex)
         {
             Console.WriteLine($"AI Controller Error: {ex}");
+
             return StatusCode(500, new
             {
                 error = "Unable to process AI request."
             });
         }
     }
+
 }
 
 public record ChatRequest(string Message);
