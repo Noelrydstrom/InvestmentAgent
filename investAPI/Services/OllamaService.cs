@@ -15,9 +15,13 @@ public interface IOllamaService
     string message,
     string marketData,
     CancellationToken cancellationToken);
+    Task<string> ChatWithPortfolioToolAsync(
+    string message,
+    int userId,
+    CancellationToken cancellationToken);
 }
 
-public class OllamaService(HttpClient httpClient) : IOllamaService
+public class OllamaService(HttpClient httpClient, IPortfolioService portfolioService) : IOllamaService
 {
     public async Task<string> ChatAsync(
     string message,
@@ -293,6 +297,162 @@ public class OllamaService(HttpClient httpClient) : IOllamaService
                 PropertyNameCaseInsensitive = true
             })
             ?? throw new InvalidOperationException("Could not interpret AI response.");
+    }
+
+    public async Task<string> ChatWithPortfolioToolAsync(
+    string message,
+    int userId,
+    CancellationToken cancellationToken)
+    {
+        var tools = new[]
+        {
+            new
+            {
+                type = "function",
+                function = new
+                {
+                    name = "get_portfolio",
+                    description = "Retrieves the user's investment portfolio, including holdings, stock values, profit and loss, cash balance and total account value.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new { },
+                        required = Array.Empty<string>()
+                    }
+                }
+            }
+        };
+
+        var messages = new List<object>
+        {
+            new
+            {
+                role = "system",
+                content = """
+                    You are InvestAI, an investment assistant.
+
+                    You can answer general investment questions using
+                    your own knowledge.
+
+                    You have access to a tool called get_portfolio.
+
+                    Use this tool whenever the user asks about:
+                    - Their portfolio.
+                    - Their holdings.
+                    - Their account balance.
+                    - Their total portfolio value.
+                    - Their profit or loss.
+
+                    Never invent portfolio information.
+                    Use the actual tool result when answering.
+                    Answer in the same language as the user.
+                    Keep answers concise and clear.
+                    """
+            },
+            new
+            {
+                role = "user",
+                content = message
+            }
+        };
+
+        var request = new
+        {
+            model = "qwen3:8b",
+            messages,
+            tools,
+            think = false,
+            stream = false,
+            keep_alive = "30m",
+            options = new
+            {
+                num_predict = 250,
+                temperature = 0.1
+            }
+        };
+
+        var response = await httpClient.PostAsJsonAsync(
+            "/api/chat",
+            request,
+            cancellationToken);
+
+        response.EnsureSuccessStatusCode();
+
+        var json = await response.Content.ReadAsStringAsync(
+            cancellationToken);
+
+        using var document = JsonDocument.Parse(json);
+
+        var assistantMessage = document.RootElement
+            .GetProperty("message");
+
+        if (!assistantMessage.TryGetProperty("tool_calls", out var toolCalls) ||
+            toolCalls.GetArrayLength() == 0)
+        {
+            return assistantMessage.GetProperty("content").GetString()
+                ?? "Jag kunde inte generera ett svar.";
+        }
+
+        var messagesWithToolResult = new List<object>(messages)
+        {
+            new
+            {
+                role = "assistant",
+                content = assistantMessage.GetProperty("content").GetString() ?? "",
+                tool_calls = toolCalls.Clone()
+            }
+        };
+
+        foreach (var toolCall in toolCalls.EnumerateArray())
+        {
+            var function = toolCall.GetProperty("function");
+            var toolName = function.GetProperty("name").GetString();
+
+            if (toolName != "get_portfolio")
+                throw new InvalidOperationException(
+                    $"Unknown tool: {toolName}");
+
+            var portfolio = await portfolioService.GetPortfolioAsync(userId);
+
+            messagesWithToolResult.Add(new
+            {
+                role = "tool",
+                tool_name = toolName,
+                content = JsonSerializer.Serialize(portfolio)
+            });
+        }
+
+        var followUpRequest = new
+        {
+            model = "qwen3:8b",
+            messages = messagesWithToolResult,
+            tools,
+            think = false,
+            stream = false,
+            keep_alive = "30m",
+            options = new
+            {
+                num_predict = 250,
+                temperature = 0.1
+            }
+        };
+
+        var followUpResponse = await httpClient.PostAsJsonAsync(
+            "/api/chat",
+            followUpRequest,
+            cancellationToken);
+
+        followUpResponse.EnsureSuccessStatusCode();
+
+        var followUpJson = await followUpResponse.Content.ReadAsStringAsync(
+            cancellationToken);
+
+        using var followUpDocument = JsonDocument.Parse(followUpJson);
+
+        return followUpDocument.RootElement
+            .GetProperty("message")
+            .GetProperty("content")
+            .GetString() ?? "Jag kunde inte sammanfatta din portfölj.";
     }
 
 }
