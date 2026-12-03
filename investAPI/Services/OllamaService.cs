@@ -265,7 +265,7 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
 
             options = new
             {
-                num_predict = 250,
+                num_predict = 500,
                 temperature = 0.1
             }
         };
