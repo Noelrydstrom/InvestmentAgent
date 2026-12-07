@@ -15,13 +15,16 @@ public interface IOllamaService
     string message,
     string marketData,
     CancellationToken cancellationToken);
-    Task<string> ChatWithPortfolioToolAsync(
+    Task<string> ChatWithToolsAsync(
     string message,
     int userId,
     CancellationToken cancellationToken);
 }
 
-public class OllamaService(HttpClient httpClient, IPortfolioService portfolioService) : IOllamaService
+public class OllamaService(
+    HttpClient httpClient,
+    IPortfolioService portfolioService,
+    IInvestmentAnalysisEngine investmentAnalysisEngine) : IOllamaService
 {
     public async Task<string> ChatAsync(
     string message,
@@ -299,12 +302,13 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
             ?? throw new InvalidOperationException("Could not interpret AI response.");
     }
 
-    public async Task<string> ChatWithPortfolioToolAsync(
-    string message,
-    int userId,
-    CancellationToken cancellationToken)
+
+    public async Task<string> ChatWithToolsAsync(
+        string message,
+        int userId,
+        CancellationToken cancellationToken)
     {
-        var tools = new[]
+        var tools = new object[]
         {
             new
             {
@@ -320,6 +324,28 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
                         required = Array.Empty<string>()
                     }
                 }
+            },
+            new
+            {
+                type = "function",
+                function = new
+                {
+                    name = "get_investment_analysis",
+                    description = "Retrieves calculated investment analysis for all companies or a specific company. Includes investment score, long-term return, momentum, stability and historical trend.",
+                    parameters = new
+                    {
+                        type = "object",
+                        properties = new
+                        {
+                            ticker = new
+                            {
+                                type = "string",
+                                description = "Optional company ticker, for example NRDX or HLSA. Leave empty when comparing all companies."
+                            }
+                        },
+                        required = Array.Empty<string>()
+                    }
+                }
             }
         };
 
@@ -331,22 +357,47 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
                 content = """
                     You are InvestAI, an investment assistant.
 
-                    You can answer general investment questions using
-                    your own knowledge.
+                    You have access to two tools:
 
-                    You have access to a tool called get_portfolio.
-
+                    1. get_portfolio
                     Use this tool whenever the user asks about:
                     - Their portfolio.
                     - Their holdings.
                     - Their account balance.
                     - Their total portfolio value.
                     - Their profit or loss.
+                    - Their watchlist.
 
-                    Never invent portfolio information.
-                    Use the actual tool result when answering.
-                    Answer in the same language as the user.
-                    Keep answers concise and clear.
+                    2. get_investment_analysis
+                    Use this tool whenever the user asks about:
+                    - Investment analysis.
+                    - Investment scores.
+                    - Company rankings.
+                    - Historical performance.
+                    - Momentum and stability.
+                    - Historical trends.
+                    - Comparing companies based on analysis results.
+
+                    If the user asks about a specific company,
+                    provide its ticker when calling get_investment_analysis.
+
+                    If the user asks to compare companies or identify
+                    the most interesting companies, retrieve all analyses.
+
+                    IMPORTANT RULES:
+
+                    - Never invent portfolio information or analysis results.
+                    - Always use actual tool results when answering
+                    questions requiring database information.
+                    - Explain investment scores using their underlying metrics.
+                    - Investment scores are based on historical price movements
+                    and do not guarantee future returns.
+                    - Historical prices may not represent real-time prices.
+                    - Clearly distinguish historical data from your own explanations.
+                    - You may answer general investment questions using
+                    your own knowledge without calling a tool.
+                    - Answer in the same language as the user.
+                    - Keep answers clear and concise.
                     """
             },
             new
@@ -366,7 +417,7 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
             keep_alive = "30m",
             options = new
             {
-                num_predict = 250,
+                num_predict = 500,
                 temperature = 0.1
             }
         };
@@ -408,17 +459,53 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
             var function = toolCall.GetProperty("function");
             var toolName = function.GetProperty("name").GetString();
 
-            if (toolName != "get_portfolio")
+            string toolResult;
+
+            if (toolName == "get_portfolio")
+            {
+                var portfolio = await portfolioService.GetPortfolioAsync(userId);
+
+                toolResult = JsonSerializer.Serialize(portfolio);
+            }
+            else if (toolName == "get_investment_analysis")
+            {
+                string? ticker = null;
+
+                if (function.TryGetProperty("arguments", out var arguments) &&
+                    arguments.ValueKind == JsonValueKind.Object &&
+                    arguments.TryGetProperty("ticker", out var tickerElement) &&
+                    tickerElement.ValueKind == JsonValueKind.String)
+                {
+                    ticker = tickerElement.GetString()?.Trim().ToUpperInvariant();
+                }
+
+                var analysis = await investmentAnalysisEngine.AnalyzeAsync(
+                    cancellationToken);
+
+                var result = string.IsNullOrWhiteSpace(ticker)
+                    ? analysis
+                    : analysis
+                        .Where(a => a.Ticker.Equals(
+                            ticker,
+                            StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                toolResult = JsonSerializer.Serialize<object>(
+                    result.Count == 0
+                        ? (object)new { message = $"No analysis found for {ticker}." }
+                        : result);
+            }
+            else
+            {
                 throw new InvalidOperationException(
                     $"Unknown tool: {toolName}");
-
-            var portfolio = await portfolioService.GetPortfolioAsync(userId);
+            }
 
             messagesWithToolResult.Add(new
             {
                 role = "tool",
                 tool_name = toolName,
-                content = JsonSerializer.Serialize(portfolio)
+                content = toolResult
             });
         }
 
@@ -432,7 +519,7 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
             keep_alive = "30m",
             options = new
             {
-                num_predict = 250,
+                num_predict = 500,
                 temperature = 0.1
             }
         };
@@ -452,7 +539,7 @@ public class OllamaService(HttpClient httpClient, IPortfolioService portfolioSer
         return followUpDocument.RootElement
             .GetProperty("message")
             .GetProperty("content")
-            .GetString() ?? "Jag kunde inte sammanfatta din portfölj.";
+            .GetString() ?? "Jag kunde inte generera ett svar.";
     }
 
 }

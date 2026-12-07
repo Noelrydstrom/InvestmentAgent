@@ -1,7 +1,6 @@
 using investAPI.Dtos;
 using investAPI.Services;
 using Microsoft.AspNetCore.Mvc;
-using System.Text.Json;
 
 namespace investAPI.Controllers;
 
@@ -16,12 +15,12 @@ public class AiController(
     // GET: api/ai/analysis
     [HttpGet("analysis")]
     public async Task<IActionResult> GetInvestmentAnalysis(
-    CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         try
         {
             var analysis = await investmentAnalysisEngine.AnalyzeAsync(
-            cancellationToken);
+                cancellationToken);
 
             return Ok(analysis);
         }
@@ -52,34 +51,13 @@ public class AiController(
             var marketData = await investmentDataService
                 .GetMarketOverviewAsync(cancellationToken);
 
-            // Run investment analysis.
-            var analysis = await investmentAnalysisEngine
-                .AnalyzeAsync(cancellationToken);
-
-            // Serialize analysis results for Ollama.
-            var analysisData = JsonSerializer.Serialize(
-                analysis,
-                new JsonSerializerOptions
-                {
-                    WriteIndented = true
-                });
-
-            // Combine market data and analysis.
-            var aiContext = $"""
-                {marketData}
-
-                INVESTMENT ANALYSIS RESULTS:
-
-                {analysisData}
-                """;
-
+            // Interpret the message to identify potential trade requests.
             var aiResponse = await ollamaService.InterpretMessageAsync(
                 request.Message,
                 marketData,
                 cancellationToken);
 
-            TradeProposalDto? tradeProposal = null;
-
+            // Handle BUY and SELL requests separately.
             if (aiResponse.IsTradeRequest)
             {
                 if (string.IsNullOrWhiteSpace(aiResponse.Ticker) ||
@@ -103,18 +81,27 @@ public class AiController(
                     Amount = aiResponse.Amount.Value
                 };
 
-                tradeProposal = await tradingService.CreateTradeProposalAsync(
+                var tradeProposal = await tradingService.CreateTradeProposalAsync(
                     userId,
                     tradeRequest);
 
-                aiResponse.Reply =
-                    $"Jag har skapat ett orderförslag för {tradeProposal.CompanyName}. Granska uppgifterna och bekräfta om du vill genomföra affären.";
+                return Ok(new
+                {
+                    reply = $"Jag har skapat ett orderförslag för {tradeProposal.CompanyName}. Granska uppgifterna och bekräfta om du vill genomföra affären.",
+                    tradeProposal
+                });
             }
+
+            // Handle normal questions using Tool Calling.
+            var toolResponse = await ollamaService.ChatWithToolsAsync(
+                request.Message,
+                userId,
+                cancellationToken);
 
             return Ok(new
             {
-                reply = aiResponse.Reply,
-                tradeProposal
+                reply = toolResponse,
+                tradeProposal = (TradeProposalDto?)null
             });
         }
         catch (InvalidOperationException ex)
@@ -131,7 +118,6 @@ public class AiController(
             });
         }
     }
-
 }
 
 public record ChatRequest(string Message);
