@@ -1,5 +1,8 @@
+using System.Globalization;
 using System.Net.Http.Json;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using investAPI.Dtos;
 
 namespace investAPI.Services;
@@ -13,7 +16,7 @@ public interface IOllamaService
 
     Task<AiModelResponseDto> InterpretMessageAsync(
     string message,
-    string marketData,
+    string tickers,
     CancellationToken cancellationToken);
     Task<string> ChatWithToolsAsync(
     string message,
@@ -26,6 +29,12 @@ public class OllamaService(
     IPortfolioService portfolioService,
     IInvestmentAnalysisEngine investmentAnalysisEngine) : IOllamaService
 {
+    // Skriver å, ä och ö direkt i stället för \u00e5, vilket ger färre tokens till modellen.
+    private static readonly JsonSerializerOptions ToolJsonOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     public async Task<string> ChatAsync(
     string message,
     string marketData,
@@ -105,7 +114,7 @@ public class OllamaService(
 
     public async Task<AiModelResponseDto> InterpretMessageAsync(
         string message,
-        string marketData,
+        string tickers,
         CancellationToken cancellationToken)
     {
         var request = new
@@ -118,141 +127,38 @@ public class OllamaService(
                 {
                     role = "system",
                     content = """
-                    You are InvestAI, an investment assistant.
+                    You extract trade orders from messages to an investment app.
+                    Return only JSON with the order fields.
 
-                    Your primary task is to identify explicit BUY and SELL instructions
-                    and convert them into structured JSON.
-
-                    IMPORTANT TRADING RULES:
-
-                    1. The user ALWAYS specifies the trade amount in SEK unless
-                    they explicitly specify a number of shares.
-
-                    2. If the user says:
-                    "Köp 1000 kr i KRNA"
-                    "Köp aktier i KRNA för 1000 SEK"
-                    "Jag vill investera 1000 kronor i KRNA"
-
-                    You MUST interpret this as:
-                    transactionType = "BUY"
-                    ticker = "KRNA"
-                    amount = 1000
-
-                    3. NEVER ask the user how many shares they want when they
-                    have specified an amount in SEK.
-
-                    4. NEVER interpret a SEK amount as a number of shares.
-
-                    5. The backend calculates how many shares can be purchased
-                    using the amount and the stock price.
-
-                    6. Only identify a trade when the user gives a clear,
-                    explicit instruction to buy or sell.
-
-                    7. Questions about buying or selling are NOT trade orders.
-
-                    8. Never invent amounts or tickers.
-
-                    9. Only use tickers that exist in the provided database information.
-
-                    10. If the user specifies an amount in SEK but no ticker,
-                        ask which company they want to trade.
-
-                    11. If the user specifies a ticker but no amount,
-                        ask how much they want to buy or sell for in SEK.
-
-                    12. Answer in the same language as the user.
+                    RULES:
+                    - isTradeRequest is true only when the user gives a clear
+                      instruction to buy or sell. Questions about buying or
+                      selling are NOT orders.
+                    - transactionType is "BUY" or "SELL".
+                    - ticker must be one of the listed tickers. Match company
+                      names to their ticker. Use null if no company is given.
+                    - amount is always in SEK. Use null if no SEK amount is
+                      given. Never convert a number of shares to an amount.
+                    - Never invent a ticker or an amount.
+                    - If it is not an order, all other fields are null.
 
                     EXAMPLES:
-
-                    User: "Köp 1000 kr i KRNA"
-
-                    {
-                        "reply": "Jag skapar ett köporderförslag för KRNA på 1000 SEK.",
-                        "isTradeRequest": true,
-                        "transactionType": "BUY",
-                        "ticker": "KRNA",
-                        "amount": 1000
-                    }
-
-                    User: "Jag vill köpa aktier i HLSA för 500 kr"
-
-                    {
-                        "reply": "Jag skapar ett köporderförslag för HLSA på 500 SEK.",
-                        "isTradeRequest": true,
-                        "transactionType": "BUY",
-                        "ticker": "HLSA",
-                        "amount": 500
-                    }
-
-                    User: "Sälj KRNA för 2000 kr"
-
-                    {
-                        "reply": "Jag skapar ett säljorderförslag för KRNA på 2000 SEK.",
-                        "isTradeRequest": true,
-                        "transactionType": "SELL",
-                        "ticker": "KRNA",
-                        "amount": 2000
-                    }
-
-                    User: "Vad tycker du om KRNA?"
-
-                    {
-                        "reply": "Jag kan hjälpa dig att analysera KRNA.",
-                        "isTradeRequest": false,
-                        "transactionType": null,
-                        "ticker": null,
-                        "amount": null
-                    }
-
-                    RETURN ONLY VALID JSON.
-
-                    The amount field MUST always represent SEK, never number of shares.
-
-                    You also have access to calculated investment analysis
-                    generated by the application's backend.
-
-                    INVESTMENT ANALYSIS RULES:
-
-                    1. Use the calculated investment scores when answering
-                    questions about investment opportunities.
-
-                    2. Explain why a company has received its investment score.
-
-                    3. Identify companies with strong upward trends,
-                    possible recoveries and downward trends.
-
-                    4. Never assume that a falling stock is automatically
-                    a good investment opportunity.
-
-                    5. Never invent investment scores, returns or market data.
-
-                    6. Clearly explain that investment scores are based
-                    on historical price movements, not guaranteed future returns.
-
-                    7. When asked which companies look most interesting,
-                    compare the highest-ranked companies and explain why.
-
-                    8. When asked about a specific company, use its actual
-                    analysis results rather than guessing.
-
-                    9. Answer investment questions directly and naturally
-                    in the same language as the user.
-
-                    10. For non-trading questions, always provide a useful
-                        answer in the reply field.
-
-                    11. Never create a trade proposal unless the user gives
-                        an explicit BUY or SELL instruction.
+                    "Köp 1000 kr i KRNA"
+                    {"isTradeRequest":true,"transactionType":"BUY","ticker":"KRNA","amount":1000}
+                    "Sälj KRNA för 2000 kr"
+                    {"isTradeRequest":true,"transactionType":"SELL","ticker":"KRNA","amount":2000}
+                    "Köp 10 aktier i HLSA"
+                    {"isTradeRequest":true,"transactionType":"BUY","ticker":"HLSA","amount":null}
+                    "Borde jag köpa KRNA?"
+                    {"isTradeRequest":false,"transactionType":null,"ticker":null,"amount":null}
                     """
                 },
                 new
                 {
                     role = "user",
                     content = $"""
-                    DATABASE INFORMATION:
-
-                    {marketData}
+                    TICKERS:
+                    {tickers}
 
                     USER MESSAGE:
 
@@ -261,15 +167,27 @@ public class OllamaService(
                 }
             },
 
-            format = "json",
+            // Schemat tvingar fram exakt de här fälten, utan extra text.
+            format = new
+            {
+                type = "object",
+                properties = new
+                {
+                    isTradeRequest = new { type = "boolean" },
+                    transactionType = new { @enum = new[] { "BUY", "SELL", null } },
+                    ticker = new { type = new[] { "string", "null" } },
+                    amount = new { type = new[] { "number", "null" } }
+                },
+                required = new[] { "isTradeRequest", "transactionType", "ticker", "amount" }
+            },
             think = false,
             stream = false,
             keep_alive = "30m",
 
             options = new
             {
-                num_predict = 500,
-                temperature = 0.1
+                num_predict = 100,
+                temperature = 0
             }
         };
 
@@ -349,6 +267,21 @@ public class OllamaService(
             }
         };
 
+        // Nämns ett bolag skickas dess analys alltid med. Då kan modellen inte
+        // svara utan riktiga siffror, och vi sparar ett extra AI-anrop.
+        var mentioned = (await investmentAnalysisEngine.AnalyzeAsync(cancellationToken))
+            .Where(a => IsMentioned(message, a))
+            .ToList();
+
+        var userContent = mentioned.Count == 0
+            ? message
+            : $"""
+              {message}
+
+              RESULT FROM get_investment_analysis (already retrieved, base your answer on these figures):
+              {JsonSerializer.Serialize(mentioned, ToolJsonOptions)}
+              """;
+
         var messages = new List<object>
         {
             new
@@ -377,6 +310,9 @@ public class OllamaService(
                     - Momentum and stability.
                     - Historical trends.
                     - Comparing companies based on analysis results.
+                    - Which stocks or companies are interesting or worth buying.
+                    For these questions, name the highest-scoring companies
+                    and why, and say that it is not financial advice.
 
                     If the user asks about a specific company,
                     provide its ticker when calling get_investment_analysis.
@@ -387,6 +323,7 @@ public class OllamaService(
                     IMPORTANT RULES:
 
                     - Never invent portfolio information or analysis results.
+                    - Only mention tickers that appear in tool results.
                     - Always use actual tool results when answering
                     questions requiring database information.
                     - Explain investment scores using their underlying metrics.
@@ -397,13 +334,18 @@ public class OllamaService(
                     - You may answer general investment questions using
                     your own knowledge without calling a tool.
                     - Answer in the same language as the user.
-                    - Keep answers clear and concise.
+                    - Keep answers short: at most 4 sentences, no tables.
+                    - The app already shows every holding on screen. Summarize
+                    the portfolio instead of listing all details.
+                    - You cannot place orders. Never claim that a trade has been
+                    made or prepared. If the user wants to trade, ask them to
+                    write for example "Köp 1000 kr i KRNA".
                     """
             },
             new
             {
                 role = "user",
-                content = message
+                content = userContent
             }
         };
 
@@ -417,7 +359,7 @@ public class OllamaService(
             keep_alive = "30m",
             options = new
             {
-                num_predict = 500,
+                num_predict = 300,
                 temperature = 0.1
             }
         };
@@ -465,7 +407,7 @@ public class OllamaService(
             {
                 var portfolio = await portfolioService.GetPortfolioAsync(userId);
 
-                toolResult = JsonSerializer.Serialize(portfolio);
+                toolResult = SummarizePortfolio(portfolio);
             }
             else if (toolName == "get_investment_analysis")
             {
@@ -490,10 +432,12 @@ public class OllamaService(
                             StringComparison.OrdinalIgnoreCase))
                         .ToList();
 
-                toolResult = JsonSerializer.Serialize<object>(
-                    result.Count == 0
-                        ? (object)new { message = $"No analysis found for {ticker}." }
-                        : result);
+                if (result.Count == 0)
+                    toolResult = $"No analysis found for {ticker}.";
+                else if (string.IsNullOrWhiteSpace(ticker))
+                    toolResult = SummarizeAnalysis(result);
+                else
+                    toolResult = JsonSerializer.Serialize(result, ToolJsonOptions);
             }
             else
             {
@@ -519,7 +463,7 @@ public class OllamaService(
             keep_alive = "30m",
             options = new
             {
-                num_predict = 500,
+                num_predict = 300,
                 temperature = 0.1
             }
         };
@@ -542,4 +486,50 @@ public class OllamaService(
             .GetString() ?? "Jag kunde inte generera ett svar.";
     }
 
+    // Matchar ticker som helt ord, eller första ordet i bolagsnamnet ("Kronan" i "Kronan Bank").
+    private static bool IsMentioned(string message, InvestmentAnalysisResult company)
+    {
+        var name = company.CompanyName.Split(' ')[0];
+
+        return new[] { company.Ticker, name }
+            .Where(term => term.Length > 0)
+            .Any(term => Regex.IsMatch(
+                message,
+                $@"\b{Regex.Escape(term)}s?\b",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant));
+    }
+
+    // Kurshistoriken utelämnas: den visas redan i appen och tar lång tid för modellen att läsa.
+    private static string SummarizePortfolio(PortfolioOverviewDto portfolio)
+    {
+        return JsonSerializer.Serialize(new
+        {
+            portfolio.TotalAccountValue,
+            portfolio.TotalPortfolioValue,
+            portfolio.CashBalance,
+            Holdings = portfolio.Holdings.Select(h => new
+            {
+                h.Name,
+                h.Ticker,
+                h.Currency,
+                Shares = Math.Round(h.Shares, 2),
+                h.AvgCostPrice,
+                h.CurrentPrice,
+                MarketValue = Math.Round(h.Shares * h.CurrentPrice, 2),
+                h.ProfitLoss,
+                h.ProfitLossPct
+            })
+        }, ToolJsonOptions);
+    }
+
+    // En rad per bolag i stället för JSON, så att fältnamnen inte upprepas.
+    private static string SummarizeAnalysis(List<InvestmentAnalysisResult> results)
+    {
+        var lines = results.Select(r => string.Create(
+            CultureInfo.InvariantCulture,
+            $"{r.Ticker} | {r.CompanyName} | {r.InvestmentScore} | {r.LongTermReturn} | {r.Momentum} | {r.Trend}"));
+
+        return "Ticker | Company | Investment score (0-100) | Long-term return % | Latest month % | Trend\n"
+            + string.Join('\n', lines);
+    }
 }

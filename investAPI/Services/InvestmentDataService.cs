@@ -6,6 +6,7 @@ namespace investAPI.Services;
 public interface IInvestmentDataService
 {
     Task<string> GetMarketOverviewAsync(CancellationToken cancellationToken);
+    Task<string> GetTickerListAsync(CancellationToken cancellationToken);
 }
 
 public class InvestmentDataService(
@@ -68,5 +69,18 @@ public class InvestmentDataService(
         }
 
         return result.ToString();
+    }
+
+    // Kort lista som räcker för att tolka en order, t.ex. "KRNA = Kronan Bank".
+    public async Task<string> GetTickerListAsync(
+        CancellationToken cancellationToken)
+    {
+        var securities = await dbContext.Securities
+            .AsNoTracking()
+            .OrderBy(s => s.Ticker)
+            .Select(s => new { s.Ticker, s.Name })
+            .ToListAsync(cancellationToken);
+
+        return string.Join('\n', securities.Select(s => $"{s.Ticker} = {s.Name}"));
     }
 }

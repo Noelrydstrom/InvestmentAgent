@@ -48,48 +48,20 @@ public class AiController(
         {
             const int userId = 1;
 
-            var marketData = await investmentDataService
-                .GetMarketOverviewAsync(cancellationToken);
-
-            // Interpret the message to identify potential trade requests.
-            var aiResponse = await ollamaService.InterpretMessageAsync(
-                request.Message,
-                marketData,
-                cancellationToken);
-
-            // Handle BUY and SELL requests separately.
-            if (aiResponse.IsTradeRequest)
+            // Only messages that may contain an order need to be interpreted.
+            // Other questions skip this step, which saves a slow AI call.
+            if (TradeIntent.MayBeTrade(request.Message))
             {
-                if (string.IsNullOrWhiteSpace(aiResponse.Ticker) ||
-                    string.IsNullOrWhiteSpace(aiResponse.TransactionType) ||
-                    aiResponse.Amount is null ||
-                    aiResponse.Amount <= 0 ||
-                    (aiResponse.TransactionType != "BUY" &&
-                     aiResponse.TransactionType != "SELL"))
-                {
-                    return Ok(new
-                    {
-                        reply = "Jag behöver en tydlig aktie, köp- eller säljorder och ett belopp i SEK för att skapa ett orderförslag.",
-                        tradeProposal = (TradeProposalDto?)null
-                    });
-                }
+                var tickers = await investmentDataService
+                    .GetTickerListAsync(cancellationToken);
 
-                var tradeRequest = new TradeRequestDto
-                {
-                    Ticker = aiResponse.Ticker,
-                    TransactionType = aiResponse.TransactionType,
-                    Amount = aiResponse.Amount.Value
-                };
+                var order = await ollamaService.InterpretMessageAsync(
+                    request.Message,
+                    tickers,
+                    cancellationToken);
 
-                var tradeProposal = await tradingService.CreateTradeProposalAsync(
-                    userId,
-                    tradeRequest);
-
-                return Ok(new
-                {
-                    reply = $"Jag har skapat ett orderförslag för {tradeProposal.CompanyName}. Granska uppgifterna och bekräfta om du vill genomföra affären.",
-                    tradeProposal
-                });
+                if (order.IsTradeRequest)
+                    return await CreateProposalAsync(userId, order);
             }
 
             // Handle normal questions using Tool Calling.
@@ -117,6 +89,37 @@ public class AiController(
                 error = "Unable to process AI request."
             });
         }
+    }
+
+    private async Task<IActionResult> CreateProposalAsync(
+        int userId,
+        AiModelResponseDto order)
+    {
+        if (string.IsNullOrWhiteSpace(order.Ticker) ||
+            order.Amount is null or <= 0 ||
+            order.TransactionType is not ("BUY" or "SELL"))
+        {
+            return Ok(new
+            {
+                reply = "Jag behöver en tydlig aktie, köp- eller säljorder och ett belopp i SEK för att skapa ett orderförslag.",
+                tradeProposal = (TradeProposalDto?)null
+            });
+        }
+
+        var tradeProposal = await tradingService.CreateTradeProposalAsync(
+            userId,
+            new TradeRequestDto
+            {
+                Ticker = order.Ticker,
+                TransactionType = order.TransactionType,
+                Amount = order.Amount.Value
+            });
+
+        return Ok(new
+        {
+            reply = $"Jag har skapat ett orderförslag för {tradeProposal.CompanyName}. Granska uppgifterna och bekräfta om du vill genomföra affären.",
+            tradeProposal
+        });
     }
 }
 
