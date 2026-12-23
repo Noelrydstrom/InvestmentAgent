@@ -3,10 +3,6 @@
     "angular-cli": {
       "command": "cmd",
       "args": ["/c", "npx", "-y", "@angular/cli", "mcp"]
-    },
-    "console-ninja": {
-      "command": "cmd",
-      "args": ["/c", "node", "%USERPROFILE%/.console-ninja/mcp/"]
     }
   }
 }
