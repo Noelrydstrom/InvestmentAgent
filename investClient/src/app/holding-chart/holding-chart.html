@@ -1,0 +1,15 @@
+<div class="chart-box">
+  <canvas #canvas role="img" [attr.aria-label]="'Kursutveckling för ' + holding().name"></canvas>
+</div>
+
+<div class="legend" role="group" aria-label="Visa i grafen">
+  @for (s of series(); track s.label; let i = $index) {
+    <button type="button" [attr.aria-pressed]="s.visible" (click)="toggle(i)">
+      <span class="line" aria-hidden="true"
+            [class.dashed]="s.dashed"
+            [class.up]="!s.dashed && holding().currentPrice >= holding().avgCostPrice"
+            [class.down]="!s.dashed && holding().currentPrice < holding().avgCostPrice"></span>
+      {{ s.label }}
+    </button>
+  }
+</div>

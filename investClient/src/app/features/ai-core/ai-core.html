@@ -41,9 +41,9 @@
       </div>
     } @else {
       <div class="tags">
-        <span>Säkerhet: {{ responseConfidence() }}</span>
-        <span>Risk: {{ responseRisk() }}</span>
-        <span>{{ responseRecommendation() }}</span>
+        <span><i class="dot dot-pink" aria-hidden="true"></i>Säkerhet: {{ responseConfidence() }}</span>
+        <span><i class="dot dot-cyan" aria-hidden="true"></i>Risk: {{ responseRisk() }}</span>
+        <span><i class="dot dot-emerald" aria-hidden="true"></i>Rekommendation: {{ responseRecommendation() }}</span>
       </div>
     }
   </div>

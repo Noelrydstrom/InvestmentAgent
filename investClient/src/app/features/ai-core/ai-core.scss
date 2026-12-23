@@ -122,6 +122,34 @@ h1 {
   color: $text-muted;
 }
 
+.tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+// Storleken i em följer etikettens textstorlek
+.dot {
+  flex-shrink: 0;
+  width: 0.5em;
+  height: 0.5em;
+  border-radius: 50%;
+  box-shadow: 0 0 0.5em currentColor;
+  background: currentColor;
+}
+
+.dot-cyan {
+  color: $color-cyan;
+}
+
+.dot-emerald {
+  color: $color-up;
+}
+
+.dot-pink {
+  color: #f472b6;
+}
+
 .steps .active {
   color: $color-up;
   border-color: $color-up;
