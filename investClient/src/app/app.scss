@@ -1,30 +1,25 @@
 @use '../styles/variables' as *;
 
+// Dator: hela appen ryms i fönstret och varje kolumn scrollar för sig.
 :host {
-  display: block;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   height: 100%;
 }
 
 .command-center {
+  flex: 1;
   display: grid;
-
   grid-template-columns:
     minmax(220px, 0.85fr)
     minmax(380px, 1.65fr)
     minmax(280px, 1fr);
-
+  grid-template-rows: minmax(0, 1fr);
   gap: 12px;
-  width: 100%;
-  height: calc(100vh - 56px);
+  min-height: 0;
   padding: 12px;
-
-  box-sizing: border-box;
-  align-items: start;
-  overflow: hidden;
 }
-
-// CENTER COLUMN
 
 .center-column {
   display: contents;
@@ -33,42 +28,36 @@
 .ai-section,
 .intelligence-section,
 .portfolio-section {
-  min-width: 0;
-  height: 100%;
-  overflow-y: auto;
-
-  scrollbar-width: thin;
-  scrollbar-color: rgba(76, 215, 246, 0.2) transparent;
-}
-
-.ai-section {
-  grid-column: 2;
   grid-row: 1;
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: $border-hover transparent;
 }
 
 .intelligence-section {
   grid-column: 1;
-  grid-row: 1;
-  position: relative;
+}
+
+.ai-section {
+  grid-column: 2;
 }
 
 .portfolio-section {
   grid-column: 3;
-  grid-row: 1;
-  position: relative;
 }
 
-// TABLET / SMALL DESKTOP
-
+// Surfplatta och mobil: sidan scrollar som vanligt.
 @media (max-width: 1100px) {
-  .command-center {
-    grid-template-columns: minmax(0, 1.4fr) minmax(240px, 1fr);
+  :host {
     height: auto;
-    min-height: calc(100vh - 56px);
-    overflow: visible;
+    min-height: 100vh;
+  }
+
+  .command-center {
+    grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr);
+    grid-template-rows: auto;
     align-items: start;
   }
 
@@ -76,71 +65,28 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-
     grid-column: 1;
-    grid-row: 1;
-
     min-width: 0;
   }
 
-  .ai-section {
-    height: auto;
-    min-height: 500px;
-    overflow: hidden;
-  }
-
-  .intelligence-section {
-    height: 450px;
-    overflow: hidden;
+  .ai-section,
+  .intelligence-section,
+  .portfolio-section {
+    overflow: visible;
   }
 
   .portfolio-section {
     grid-column: 2;
-    grid-row: 1;
-
-    height: auto;
-    overflow: visible;
   }
 }
-
-// MOBILE
 
 @media (max-width: 700px) {
-  :host {
-    height: auto;
-  }
-
   .command-center {
-    grid-template-columns: minmax(0, 1fr);
-    height: auto;
-    overflow: visible;
-    gap: 12px;
-  }
-
-  .center-column {
-    display: contents;
-  }
-
-  .ai-section {
-    grid-column: 1;
-    grid-row: 1;
-    min-height: 450px;
-  }
-
-  .intelligence-section {
-    grid-column: 1;
-    grid-row: 2;
-    height: 400px;
-  }
-
-  .portfolio-section {
-    grid-column: 1;
-    grid-row: 3;
-    min-height: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 }
-
-// SMALL MOBILE
 
 @media (max-width: 480px) {
   .command-center {
@@ -148,11 +94,7 @@
     gap: 10px;
   }
 
-  .ai-section {
-    min-height: 450px;
-  }
-
-  .intelligence-section {
-    height: 400px;
+  .center-column {
+    gap: 10px;
   }
 }

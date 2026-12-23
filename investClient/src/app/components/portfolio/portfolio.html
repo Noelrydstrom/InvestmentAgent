@@ -1,157 +1,81 @@
 <div class="portfolio-container">
 
   <header class="portfolio-header">
-
     <div class="portfolio-title">
-      <div class="header-badge">
-        <span class="pulse-dot"></span>
-        INVESTMENT PORTFOLIO
-      </div>
-
-      <span class="holding-count">
-        {{ holdings().length }} AKTIER
-      </span>
+      <h2>Min portfölj</h2>
+      @if (!loading() && !error()) {
+        <span class="holding-count">{{ holdings().length }} innehav</span>
+      }
     </div>
 
     @if (!loading() && !error()) {
-      <div class="portfolio-summary">
-
+      <dl class="portfolio-summary">
         <div class="summary-value">
-          <span class="summary-label">TOTALT KONTOVÄRDE</span>
-
-          <strong>
-            {{ totalAccountValue() | number: '1.0-2' }}
-            <small>SEK</small>
-          </strong>
+          <dt>Totalt kontovärde</dt>
+          <dd>{{ totalAccountValue() | number: '1.0-0' }} <small>SEK</small></dd>
         </div>
-
         <div class="summary-value">
-          <span class="summary-label">AKTIEINNEHAV</span>
-
-          <strong>
-            {{ totalPortfolioValue() | number: '1.0-2' }}
-            <small>SEK</small>
-          </strong>
+          <dt>Aktier</dt>
+          <dd>{{ totalPortfolioValue() | number: '1.0-0' }} <small>SEK</small></dd>
         </div>
-
         <div class="summary-value">
-          <span class="summary-label">KONTANTSALDO</span>
-
-          <strong>
-            {{ cashBalance() | number: '1.0-2' }}
-            <small>SEK</small>
-          </strong>
+          <dt>Kontanter</dt>
+          <dd>{{ cashBalance() | number: '1.0-0' }} <small>SEK</small></dd>
         </div>
-
-      </div>
+      </dl>
     }
-
   </header>
 
   @if (loading()) {
 
-    <div class="state-container">
-      <div class="skeleton-card">
-        <div class="spinner"></div>
-        <p>Hämtar marknadsdata...</p>
-      </div>
+    <div class="state-card" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      <p>Hämtar portföljen…</p>
     </div>
 
   } @else if (error()) {
 
-    <div class="state-container">
-      <div class="error-banner">
-        <span class="error-icon">⚠️</span>
-        <p class="error">{{ error() }}</p>
-      </div>
+    <div class="state-card" role="alert">
+      <p class="error">{{ error() }}</p>
     </div>
 
   } @else {
 
     <div class="grid">
-
       @for (h of holdings(); track h.ticker) {
-
-        <section
-          class="card"
-          [class.card-positive]="h.profitLoss >= 0"
-          [class.card-negative]="h.profitLoss < 0"
-        >
+        <article class="card">
 
           <header class="card-header">
-
             <div class="holding-info">
-
-              <h2>
-                <span class="name">{{ h.name }}</span>
-                <span class="ticker">{{ h.ticker }}</span>
-              </h2>
-
-              <p class="sub">
-                Innehav: {{ h.shares }} aktier
-              </p>
-
+              <h3>{{ h.name }}</h3>
+              <p class="sub"><span class="ticker">{{ h.ticker }}</span> · {{ h.shares | number: '1.0-6' }} st</p>
             </div>
 
-            <div class="price">
-
-              <strong>
-                {{ h.currentPrice | number: '1.2-2' }}
-                {{ h.currency }}
-              </strong>
-
-              <span
-                class="badge"
-                [class.up]="h.profitLoss >= 0"
-                [class.down]="h.profitLoss < 0"
-              >
-                {{ h.profitLoss >= 0 ? '+' : '' }}{{ h.profitLoss | number: '1.0-2' }}
-                ({{ h.profitLossPct >= 0 ? '+' : '' }}{{ h.profitLossPct | number: '1.2-2' }}%)
-              </span>
-
-            </div>
-
+            <span class="badge" [class.up]="h.profitLoss >= 0" [class.down]="h.profitLoss < 0">
+              {{ h.profitLossPct >= 0 ? '+' : '' }}{{ h.profitLossPct | number: '1.2-2' }}%
+            </span>
           </header>
-          
-          <div class="holding-total-value">
 
-            <span>Totalt innehav:</span>
-
-            <strong>
-              {{ (h.shares * h.currentPrice) | number: '1.0-2' }}
-              {{ h.currency }}
-            </strong>
-
+          <div class="holding-value">
+            <strong>{{ h.shares * h.currentPrice | number: '1.0-0' }} <small>{{ h.currency }}</small></strong>
+            <span [class.positive]="h.profitLoss >= 0" [class.negative]="h.profitLoss < 0">
+              {{ h.profitLoss >= 0 ? '+' : '' }}{{ h.profitLoss | number: '1.0-0' }} {{ h.currency }}
+            </span>
           </div>
 
-          <div class="holding-change">
-
-            <span>Värdeförändring:</span>
-
-            <strong [class.positive]="h.profitLoss >= 0"
-                    [class.negative]="h.profitLoss < 0">
-
-              {{ h.profitLoss >= 0 ? '+' : '' }}
-              {{ h.profitLoss | number: '1.0-2' }}
-              {{ h.currency }}
-
-            </strong>
-
-          </div>
-
-          <div class="chart-wrapper">
-            <app-holding-chart [holding]="h" />
-          </div>
+          <app-holding-chart [holding]="h" />
 
           <footer class="card-footer">
-            <span>● 30-DAGARS KURVA</span>
-            <span>MARKNADSDATA</span>
+            <span>Kurs</span>
+            <strong>{{ h.currentPrice | number: '1.2-2' }} {{ h.currency }}</strong>
           </footer>
 
-        </section>
-
+        </article>
+      } @empty {
+        <div class="state-card">
+          <p>Du har inga innehav ännu.</p>
+        </div>
       }
-
     </div>
 
   }

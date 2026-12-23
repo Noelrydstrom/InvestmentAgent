@@ -1,30 +1,25 @@
-$bg-body: #07090e;
-$bg-card: linear-gradient(180deg, rgba(24, 30, 44, 0.78) 0%, rgba(11, 15, 23, 0.96) 100%);
-$bg-chart: rgba(6, 9, 15, 0.6);
-$hud-bg: rgba(11, 15, 23, 0.96);
-$hud-border-bottom: rgba(255, 255, 255, 0.08);
-
-// Kantlinjer & Glaseffekter
-$border-glass: rgba(255, 255, 255, 0.08);
-$border-hover: rgba(56, 189, 248, 0.35);
-$highlight-rim: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-
-// Färgpalett
-$text-primary: #f8fafc;
-$text-secondary: #94a3b8;
-$text-muted: #64748b;
-$color-cyan: #38bdf8;
-$color-up: #10b981;
-$color-down: #f43f5e;
-
-// Glows & Högdagar
-$glow-cyan: #06b6d4;
-$glow-cyan-light: #38bdf8;
-$glow-emerald: #10b981;
-$color-text-main: #f8fafc;
-$color-text-muted: #64748b;
-$color-text-dim: #94a3b8;
-
-// Typsnitt & Mått
-$font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-$font-mono: "JetBrains Mono", "SF Mono", "Space Grotesk", "JetBrains Mono", Menlo, Consolas, monospace;
+$bg-body: #08101e;
+$bg-card: #101b2e;
+$bg-chart: #0b1426;
+$hud-bg: rgba(8, 16, 30, 0.92);
+$hud-border-bottom: #1f2e48;
+$border-glass: #1f2e48;
+$border-hover: #3b5b8c;
+$highlight-rim: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+$text-primary: #eaf0fa;
+$text-secondary: #b9c7df;
+$text-muted: #97a9c6;
+$color-cyan: #5ce1e6;
+$color-violet: #7b6cff;
+$color-up: #3dd6a0;
+$color-down: #ff7a70;
+$color-warn: #f2c56b;
+$glow-cyan: #5ce1e6;
+$glow-cyan-light: #5ce1e6;
+$glow-emerald: #3dd6a0;
+$color-text-main: $text-primary;
+$color-text-muted: $text-muted;
+$color-text-dim: $text-secondary;
+$font-sans: 'Manrope', system-ui, sans-serif;
+$font-mono: $font-sans; // samma typsnitt överallt
+$radius: 20px;

@@ -29,7 +29,7 @@ export class AiCoreComponent {
   @Output() tradeConfirmed = new EventEmitter<string>();
 
   responseText = signal(
-    'System online. InvestAI is ready and waiting for your instructions.'
+    'InvestAI is ready and waiting for your instructions.'
   );
 
   responseConfidence = signal('87%');
@@ -39,9 +39,8 @@ export class AiCoreComponent {
   command = '';
 
   suggestions = [
-    'Analyze my portfolio',
-    'Find undervalued stocks',
-    'Compare current holdings',
+    'Show me my portfolio',
+    'What are my top holdings?',
     'Identify biggest risks'
   ];
 

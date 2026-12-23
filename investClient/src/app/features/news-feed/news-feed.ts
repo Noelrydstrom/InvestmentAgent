@@ -32,6 +32,26 @@ export class NewsFeedComponent {
     'TECH'
   ];
 
+  categoryLabels: Record<NewsCategory, string> = {
+    ALL: 'Alla',
+    MARKET: 'Marknad',
+    STOCKS: 'Aktier',
+    ECONOMY: 'Ekonomi',
+    TECH: 'Teknik'
+  };
+
+  sentimentLabels: Record<NewsItem['sentiment'], string> = {
+    POSITIVE: 'Positiv',
+    NEGATIVE: 'Negativ',
+    NEUTRAL: 'Neutral'
+  };
+
+  impactLabels: Record<NewsItem['impact'], string> = {
+    HIGH: 'Stor påverkan',
+    MEDIUM: 'Medelstor påverkan',
+    LOW: 'Liten påverkan'
+  };
+
   news = signal<NewsItem[]>([
     {
       id: 1,

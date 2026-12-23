@@ -1,103 +1,57 @@
-<section class="news-feed">
+<section class="news-feed" aria-labelledby="news-title">
 
-  <!-- HEADER -->
-  <div class="news-header">
-    <div>
-      <div class="header-title">
-        <span class="live-indicator"></span>
-        <h2>LIVE INTELLIGENCE</h2>
-      </div>
+  <header class="news-header">
+    <h2 id="news-title">Marknadsnyheter</h2>
+    <span class="sample-badge">Exempeldata</span>
+  </header>
 
-      <span class="header-subtitle">GLOBAL MARKET EVENTS</span>
-    </div>
-
-    <span class="live-badge">LIVE</span>
-  </div>
-
-  <!-- MARKET OVERVIEW -->
-  <div class="market-overview">
-    <div class="overview-item">
-      <span class="overview-label">MARKET SENTIMENT</span>
-      <span class="overview-value positive">BULLISH</span>
-    </div>
-
-    <div class="overview-item">
-      <span class="overview-label">ACTIVE EVENTS</span>
-      <span class="overview-value">{{ news().length }}</span>
-    </div>
-  </div>
-
-  <!-- CATEGORY FILTERS -->
-  <div class="news-filters">
+  <div class="news-filters" role="group" aria-label="Filtrera nyheter">
     @for (category of categories; track category) {
-      <button
-        [class.active]="selectedCategory() === category"
-        (click)="selectCategory(category)">
-        {{ category }}
+      <button type="button"
+              [class.active]="selectedCategory() === category"
+              [attr.aria-pressed]="selectedCategory() === category"
+              (click)="selectCategory(category)">
+        {{ categoryLabels[category] }}
       </button>
     }
   </div>
 
-  <!-- NEWS LIST -->
-  <div class="news-list">
-
+  <div class="news-list" tabindex="0" role="region" aria-labelledby="news-title">
     @for (item of filteredNews; track item.id) {
-
       <article class="news-card">
 
         <div class="news-card-top">
-          <span class="news-category">{{ item.category }}</span>
-
-          <span
-            class="impact"
-            [class.high]="item.impact === 'HIGH'"
-            [class.medium]="item.impact === 'MEDIUM'"
-            [class.low]="item.impact === 'LOW'">
-            {{ item.impact }} IMPACT
+          <span class="news-category">{{ categoryLabels[item.category] }}</span>
+          <span class="sentiment"
+                [class.positive]="item.sentiment === 'POSITIVE'"
+                [class.negative]="item.sentiment === 'NEGATIVE'">
+            {{ sentimentLabels[item.sentiment] }}
           </span>
         </div>
 
         <h3>{{ item.title }}</h3>
+        <p class="news-summary">{{ item.summary }}</p>
 
-        <p class="news-summary">
-          {{ item.summary }}
-        </p>
-
-        <div class="news-tickers">
+        <div class="news-meta">
           @for (ticker of item.tickers; track ticker) {
-            <span>{{ ticker }}</span>
+            <span class="ticker">{{ ticker }}</span>
           }
+          <span class="impact"
+                [class.high]="item.impact === 'HIGH'"
+                [class.medium]="item.impact === 'MEDIUM'">
+            {{ impactLabels[item.impact] }}
+          </span>
         </div>
 
-        <div class="news-card-footer">
+        <footer class="news-card-footer">
           <span>{{ item.source }}</span>
           <span>{{ item.time }}</span>
-        </div>
-
-        <div
-          class="sentiment"
-          [class.positive]="item.sentiment === 'POSITIVE'"
-          [class.negative]="item.sentiment === 'NEGATIVE'"
-          [class.neutral]="item.sentiment === 'NEUTRAL'">
-
-          {{ item.sentiment }}
-
-        </div>
+        </footer>
 
       </article>
-
     } @empty {
-      <div class="empty-state">
-        NO EVENTS FOUND
-      </div>
+      <p class="empty-state">Inga nyheter i den här kategorin.</p>
     }
-
-  </div>
-
-  <!-- FOOTER -->
-  <div class="news-footer">
-    <span>JARVIS INTELLIGENCE SYSTEM</span>
-    <span>MOCK DATA</span>
   </div>
 
 </section>

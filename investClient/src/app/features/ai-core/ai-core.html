@@ -1,245 +1,64 @@
 <section class="ai-core">
-
-  <!-- Header -->
-  <header class="ai-core__header">
-    <div class="system-label">
-      <span class="status-indicator"></span>
-      <span>HOLOGRAPHIC NEURAL MATRIX</span>
-    </div>
-
-    <div class="sync-status">
-      <span class="sync-dot"></span>
-      99.98% SYNCED
-    </div>
-  </header>
-
-  <!-- Holographic Core -->
-  <div class="ai-core__visual">
-
-    <!-- Ambient glow -->
-    <div class="core-glow"></div>
-
-    <!-- Orbital system -->
-    <div class="orbital-system">
-
-      <div class="orbit orbit--one"></div>
-      <div class="orbit orbit--two"></div>
-      <div class="orbit orbit--three"></div>
-
-      <!-- Central sphere -->
-      <div
-        class="core-sphere"
-        [class.is-thinking]="status === 'thinking'"
-        [class.is-analyzing]="status === 'analyzing'"
-        [class.is-executing]="status === 'executing'"
-      >
-
-        <div class="sphere-ring sphere-ring--outer"></div>
-        <div class="sphere-ring sphere-ring--inner"></div>
-
-        <div class="sphere-content">
-          <span class="core-name">Noels</span>
-          <span class="core-type">AI CORE</span>
-          <span class="core-version">v1.0.0</span>
-        </div>
-
-      </div>
-    </div>
-
-    <!-- Status -->
-    <div class="core-status">
-      <span class="status-pulse"></span>
-      {{ statusLabel }}
-    </div>
-
+  <div class="plasma" aria-hidden="true" [class.is-thinking]="status === 'thinking'"
+       [class.is-analyzing]="status === 'analyzing'" [class.is-executing]="status === 'executing'">
+    <i></i><i></i><i></i><i></i><span class="ring"></span>
   </div>
-<!-- AI STATUS PANEL -->
-<div class="ai-status-panel">
-  <div class="status-step" [class.active]="status === 'idle'">
-    <span class="step-dot"></span>
-    <span>LISTENING</span>
+  <h1>InvestAI</h1>
+
+  <div class="steps">
+    <span [class.active]="status === 'idle'">Lyssnar</span>
+    <span [class.active]="status === 'thinking'">Tänker</span>
+    <span [class.active]="status === 'analyzing'">Analyserar</span>
+    <span [class.active]="status === 'executing'">Utför</span>
   </div>
 
-  <div class="status-step" [class.active]="status === 'thinking'">
-    <span class="step-dot"></span>
-    <span>THINKING</span>
-  </div>
+  <div class="stream">
+    <p class="reply" aria-live="polite">{{ responseText() }}</p>
 
-  <div class="status-step" [class.active]="status === 'analyzing'">
-    <span class="step-dot"></span>
-    <span>ANALYZING</span>
-  </div>
-
-  <div class="status-step" [class.active]="status === 'executing'">
-    <span class="step-dot"></span>
-    <span>EXECUTING</span>
-  </div>
-</div>
-
-<!-- SYSTEM METRICS -->
-<div class="system-metrics">
-  <span>Neural Synapse: <strong>99.98%</strong></span>
-  <span>Latency: <strong>11.8ms</strong></span>
-  <span>Reasoning Engine: <strong>DeepThink-V4</strong></span>
-</div>
-
-</section>
-
-<!-- COMMAND PANEL -->
-<section class="command-panel">
-
-  <form class="command-interface" (submit)="executeCommand($event)">
-
-    <span class="terminal-prefix">&gt;_ AI:</span>
-
-    <input
-      type="text"
-      [value]="command"
-      (input)="updateCommand($event)"
-      placeholder="Ask or instruct InvestAI..."
-    />
-
-    <button
-      type="button"
-      class="command-button"
-      disabled
-      title="Voice input coming soon"
-    >
-     🎙️
-    </button>
-
-    <button
-      type="submit"
-      class="execute-button"
-      [disabled]="!command.trim()"
-    >
-      EXECUTE▶️
-    </button>
-
-  </form>
-
-  <!-- COMMAND SUGGESTIONS -->
-  <div class="command-suggestions">
-
-    @for (suggestion of suggestions; track suggestion) {
-      <button
-        type="button"
-        class="suggestion"
-        (click)="useSuggestion(suggestion)"
-      >
-        {{ suggestion }}
-      </button>
-    }
-
-  </div>
-
-  </section>
-
-<!-- RESPONSE STREAM -->
-<section class="response-stream">
-
-  <div class="stream-header">
-    <div class="stream-title">
-      <span class="step-dot"></span>
-      <span>RESPONSE STREAM</span>
-    </div>
-
-    <span class="engine-label">ENGINE: DEEPTHINK-V4</span>
-  </div>
-
-  <div class="stream-content">
-
-    <div class="jarvis-avatar">
-      <span>✦</span>
-    </div>
-
-    <div class="stream-message">
-
-      <div class="message-heading">
-        <strong>InvestAI</strong>
-        <span>AI ASSISTANT</span>
-      </div>
-
-      <p aria-live="polite">
-        {{ responseText() }}
-      </p>
-
-      @if (tradeProposal) {
-      <div class="trade-proposal">
-
-        <div class="trade-proposal__header">
-          <span class="trade-proposal__label">TRADE PROPOSAL</span>
-
-          <span
-            class="trade-badge"
-            [class.buy]="tradeProposal.transactionType === 'BUY'"
-            [class.sell]="tradeProposal.transactionType === 'SELL'"
-          >
-            {{ tradeProposal.transactionType }}
+    @if (tradeProposal) {
+      <!-- Ordern visas i svaret tills den bekräftas -->
+      <div class="trade">
+        <header>
+          <strong>Orderförslag</strong>
+          <span class="trade-badge" [class.buy]="tradeProposal.transactionType === 'BUY'" [class.sell]="tradeProposal.transactionType === 'SELL'">
+            {{ tradeProposal.transactionType === 'BUY' ? 'Köp' : 'Sälj' }}
           </span>
-        </div>
+        </header>
 
-        <div class="trade-proposal__company">
-          <strong>{{ tradeProposal.companyName }}</strong>
-          <span>{{ tradeProposal.ticker }}</span>
-        </div>
+        <h3>{{ tradeProposal.companyName }} <span>{{ tradeProposal.ticker }}</span></h3>
 
-        <div class="trade-proposal__details">
+        <dl>
+          <div><dt>Kurs</dt><dd>{{ tradeProposal.price | number:'1.2-2' }} {{ tradeProposal.currency }}</dd></div>
+          <div><dt>Antal</dt><dd>{{ tradeProposal.shares | number:'1.0-6' }}</dd></div>
+          <div><dt>Summa</dt><dd>{{ tradeProposal.totalAmount | number:'1.2-2' }} {{ tradeProposal.currency }}</dd></div>
+          <div><dt>Giltigt till</dt><dd>{{ tradeProposal.expiresAt | date:'HH:mm:ss' }}</dd></div>
+        </dl>
 
-          <div>
-            <span>SHARE PRICE</span>
-            <strong>{{ tradeProposal.price | number:'1.2-2' }} {{ tradeProposal.currency }}</strong>
-          </div>
-
-          <div>
-            <span>SHARES</span>
-            <strong>{{ tradeProposal.shares | number:'1.0-6' }}</strong>
-          </div>
-
-          <div>
-            <span>TOTAL AMOUNT</span>
-            <strong>{{ tradeProposal.totalAmount | number:'1.2-2' }} {{ tradeProposal.currency }}</strong>
-          </div>
-
-          <div>
-            <span>EXPIRES AT</span>
-            <strong>{{ tradeProposal.expiresAt | date:'HH:mm:ss' }}</strong>
-          </div>
-
-        </div>
-
-        <button
-          type="button"
-          class="confirm-trade-button"
-          [disabled]="status !== 'idle'"
-          (click)="confirmTrade()"
-        >
-          {{ status === 'executing' ? 'EXECUTING...' : 'CONFIRM ' + tradeProposal.transactionType }}
+        <button type="button" class="confirm" [disabled]="status !== 'idle'" (click)="confirmTrade()">
+          {{ status === 'executing' ? 'Utför…' : (tradeProposal.transactionType === 'BUY' ? 'Bekräfta köp' : 'Bekräfta sälj') }}
         </button>
-
-        <p class="trade-disclaimer">
-          No transaction will occur until you confirm this proposal.
-        </p>
-
+        <small>Ingen transaktion sker förrän du bekräftar.</small>
+      </div>
+    } @else {
+      <div class="tags">
+        <span>Säkerhet: {{ responseConfidence() }}</span>
+        <span>Risk: {{ responseRisk() }}</span>
+        <span>{{ responseRecommendation() }}</span>
       </div>
     }
-
-      <div class="stream-metrics">
-        <span class="confidence">
-          Confidence: {{ responseConfidence() }}
-        </span>
-
-        <span class="risk">
-          Risk: {{ responseRisk() }}
-        </span>
-
-        <span class="recommendation">
-          {{ responseRecommendation() }}
-        </span>
-      </div>
-
-    </div>
-
   </div>
 
+  @if (!tradeProposal) {
+    <div class="chips">
+      @for (suggestion of suggestions; track suggestion) {
+        <button type="button" (click)="useSuggestion(suggestion)">{{ suggestion }}</button>
+      }
+    </div>
+  }
+
+  <form (submit)="executeCommand($event)">
+    <input type="text" aria-label="Fråga InvestAI" placeholder="Fråga om din portfölj…"
+           [value]="command" (input)="updateCommand($event)" />
+    <button type="submit" aria-label="Skicka" [disabled]="!command.trim()">↑</button>
+  </form>
 </section>

@@ -1,69 +1,39 @@
 <header class="hud-top-bar">
-  <!-- Vänster: Fönsterkontroller, Logo/Titel & Systemstatus -->
   <div class="hud-left-group">
-    <div class="window-controls" aria-hidden="true">
-      <span class="dot dot-close"></span>
-      <span class="dot dot-minimize"></span>
-      <span class="dot dot-expand"></span>
-    </div>
+    <span class="app-title">Invest<span class="accent">AI</span></span>
 
-    <div class="app-branding">
-      <span class="app-title">InvestAI</span>
-    </div>
-
-    <div class="status-pill status-optimal">
-      <span class="status-led"></span>
-      <span class="status-label">SYSTEM STATUS:</span>
-      <span class="status-value">OPTIMAL</span>
-    </div>
+    <span class="status-pill">
+      <span class="status-led" aria-hidden="true"></span>
+      Simulerad handel
+    </span>
   </div>
 
-  <!-- Mitten: Digital HUD-Klocka & Datum -->
-  <div class="hud-center-clock">
-    <div class="clock-date">MONDAY, 15 JUNE 2026</div>
-    <div class="clock-time">
-      <span class="time-digits">11:18:21 AM</span>
-      <span class="time-tz">CET</span>
-    </div>
-  </div>
+  <time class="hud-center-clock" [attr.datetime]="now().toISOString()">
+    <span class="time-digits">{{ time() }}</span>
+    <span class="clock-date">{{ date() }}</span>
+  </time>
 
-  <!-- Höger: Sökfält (⌘K), Snabbverktyg & Operatörsbricka -->
   <div class="hud-right-group">
-    <!--
-    <div class="hud-search">
-      <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="11" cy="11" r="8"></circle>
-        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+    <button type="button" class="hud-icon-btn" title="Notiser" aria-label="Notiser">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+        <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
       </svg>
-      <input type="text" placeholder="Search HUD..." aria-label="Search HUD" />
-      <kbd class="hud-kbd">⌘K</kbd>
-    </div>-->
+    </button>
 
-    <div class="hud-actions">
+    <button type="button" class="hud-icon-btn" title="Inställningar" aria-label="Inställningar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" aria-hidden="true">
+        <path d="M4 7h10M18 7h2M4 17h2M10 17h10"></path>
+        <circle cx="16" cy="7" r="2"></circle>
+        <circle cx="8" cy="17" r="2"></circle>
+      </svg>
+    </button>
 
-      <button type="button" class="hud-icon-btn" title="Notiser" aria-label="Notiser">
-        <span class="notification-indicator"></span>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-          <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-        </svg>
-      </button>
-
-      <button type="button" class="hud-icon-btn" title="Inställningar" aria-label="Inställningar">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="3"></circle>
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-      </button>
-    </div>
-
-    <!-- Operatör / Användare -->
     <div class="operator-profile">
-      <div class="operator-meta">
-        <span class="op-name">Operator</span>
-        <span class="op-rank">Commander <span class="op-sep">//</span> L-9</span>
-      </div>
-      <div class="operator-avatar">OP</div>
+      <span class="op-name">Noel</span>
+      <span class="operator-avatar" aria-hidden="true">N</span>
     </div>
   </div>
 </header>

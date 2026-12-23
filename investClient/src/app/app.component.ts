@@ -24,7 +24,7 @@ export class App {
   aiStatus = signal<AiCoreStatus>('idle');
 
   aiResponse = signal(
-    'System online. InvestAI is ready and waiting for your instructions.'
+    'InvestAI is ready and waiting for your instructions.'
   );
 
   tradeProposal = signal<TradeProposal | null>(null);

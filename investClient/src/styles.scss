@@ -1,5 +1,6 @@
 /* Global styles */
 @use './styles/variables' as *;
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -14,7 +15,7 @@ body {
   box-sizing: inherit;
 }
 
-@media (min-width: 901px) {
+@media (min-width: 1101px) {
   html,
   body {
     width: 100%;
